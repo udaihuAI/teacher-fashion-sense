@@ -1,0 +1,13 @@
+name = "jyunya-fashion-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-10"
+
+[vars]
+ALLOWED_ORIGIN = "https://udaihuai.github.io"
+CLAUDE_MODEL = "claude-sonnet-4-5-20250929"
+DAILY_AI_LIMIT = "50"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jyunya-fashion-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
