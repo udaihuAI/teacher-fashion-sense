@@ -3661,7 +3661,7 @@ let sample = null;
 
 const FASHION_API_KEY='fashionApiBase', FASHION_TOKEN_KEY='fashionSessionToken';
 let fashionApiBase=localStorage.getItem(FASHION_API_KEY)||'';
-let fashionSessionToken=sessionStorage.getItem(FASHION_TOKEN_KEY)||'';
+let fashionSessionToken=sessionStorage.getItem(FASHION_TOKEN_KEY)||'';\nlet fashionIsOwner=false;
 function fashionUrl(path){return fashionApiBase.replace(/\/+$/,'')+path;}
 async function fashionApi(path,options={}){
  const headers=Object.assign({'Content-Type':'application/json'},options.headers||{});
@@ -3677,7 +3677,7 @@ async function fashionImagePayload(blob){
  return {mediaType:blob.type||'image/jpeg',data:btoa(binary)};
 }
 async function ensureBackendSession(){
- if(fashionApiBase&&fashionSessionToken){try{await fashionApi('/api/session');return true;}catch(e){}}
+ if(fashionApiBase&&fashionSessionToken){try{const session=await fashionApi('/api/session');fashionIsOwner=!!session.isOwner;return true;}catch(e){}}
  const url=prompt('Cloudflare Worker URLを入力してください（https://....workers.dev）',fashionApiBase);
  if(!url)throw new Error('Worker URLが未設定です');
  fashionApiBase=url.trim().replace(/\/+$/,'');
@@ -3687,11 +3687,11 @@ async function ensureBackendSession(){
  const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(data.error||'ログインできませんでした');
- fashionSessionToken=data.token;localStorage.setItem(FASHION_API_KEY,fashionApiBase);sessionStorage.setItem(FASHION_TOKEN_KEY,fashionSessionToken);return true;
+ fashionSessionToken=data.token;fashionIsOwner=!!data.isOwner;localStorage.setItem(FASHION_API_KEY,fashionApiBase);sessionStorage.setItem(FASHION_TOKEN_KEY,fashionSessionToken);return true;
 }
 window.claude={
  async use(kind){
-  if(kind==='user')return {isOwner:()=>true};
+  if(kind==='user')return {isOwner:()=>fashionIsOwner};
   if(kind==='db')return fashionDb;
   if(kind==='sample')return {async json(prompt,options={}){
    const images=[];for(const blob of (options.images||[]))images.push(await fashionImagePayload(blob));
