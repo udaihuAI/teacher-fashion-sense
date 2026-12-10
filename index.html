@@ -3683,7 +3683,7 @@ async function ensureBackendSession(){
  fashionApiBase=url.trim().replace(/\/+$/,'');
  const password=prompt('アプリのアクセスパスワードを入力してください');
  if(!password)throw new Error('パスワードが未入力です');
- if(!confirm('写真の本人から撮影・AI分析の許可を得ていますか？ 写真はClaude APIへ送信され、履歴に縮小画像が保存されます。許可のある写真だけを使用してください。'))throw new Error('写真利用の確認が必要です');
+ if(!confirm('写真の本人から撮影・AI分析の許可を得ていますか？ 写真はCloudflare Workers AIへ送信され、アプリの履歴には縮小画像が保存されます。許可のある写真だけを使用してください。'))throw new Error('写真利用の確認が必要です');
  const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(data.error||'ログインできませんでした');
@@ -3695,7 +3695,7 @@ window.claude={
   if(kind==='db')return fashionDb;
   if(kind==='sample')return {async json(prompt,options={}){
    const images=[];for(const blob of (options.images||[]))images.push(await fashionImagePayload(blob));
-   if(images.length&&!confirm('写真に写る本人から、この写真をClaude AIで分析する許可を得ていますか？ 許可のない写真は送信しないでください。'))throw new Error('写真の利用確認が必要です。');
+   if(images.length&&!confirm('写真に写る本人から、この写真をCloudflare AIで分析する許可を得ていますか？ 許可のない写真は送信しないでください。'))throw new Error('写真の利用確認が必要です。');
    const data=await fashionApi('/api/claude',{method:'POST',body:JSON.stringify({prompt,images})});return data.result;
   }};
   throw new Error('Unsupported service '+kind);
