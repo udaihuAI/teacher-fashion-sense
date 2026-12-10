@@ -3661,7 +3661,8 @@ let sample = null;
 
 const FASHION_API_KEY='fashionApiBase', FASHION_TOKEN_KEY='fashionSessionToken';
 let fashionApiBase=localStorage.getItem(FASHION_API_KEY)||'';
-let fashionSessionToken=sessionStorage.getItem(FASHION_TOKEN_KEY)||'';\nlet fashionIsOwner=false;
+let fashionSessionToken=sessionStorage.getItem(FASHION_TOKEN_KEY)||'';
+let fashionIsOwner=false;
 function fashionUrl(path){return fashionApiBase.replace(/\/+$/,'')+path;}
 async function fashionApi(path,options={}){
  const headers=Object.assign({'Content-Type':'application/json'},options.headers||{});
