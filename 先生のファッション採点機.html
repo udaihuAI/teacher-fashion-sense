@@ -3695,6 +3695,7 @@ window.claude={
   if(kind==='db')return fashionDb;
   if(kind==='sample')return {async json(prompt,options={}){
    const images=[];for(const blob of (options.images||[]))images.push(await fashionImagePayload(blob));
+   if(images.length&&!confirm('写真に写る本人から、この写真をClaude AIで分析する許可を得ていますか？ 許可のない写真は送信しないでください。'))throw new Error('写真の利用確認が必要です。');
    const data=await fashionApi('/api/claude',{method:'POST',body:JSON.stringify({prompt,images})});return data.result;
   }};
   throw new Error('Unsupported service '+kind);
