@@ -3659,6 +3659,66 @@ function buildPrompt(historyContext = []) {
 
 let sample = null;
 
+const FASHION_API_KEY='fashionApiBase', FASHION_TOKEN_KEY='fashionSessionToken';
+let fashionApiBase=localStorage.getItem(FASHION_API_KEY)||'';
+let fashionSessionToken=sessionStorage.getItem(FASHION_TOKEN_KEY)||'';
+function fashionUrl(path){return fashionApiBase.replace(/\/+$/,'')+path;}
+async function fashionApi(path,options={}){
+ const headers=Object.assign({'Content-Type':'application/json'},options.headers||{});
+ if(fashionSessionToken) headers.Authorization='Bearer '+fashionSessionToken;
+ const response=await fetch(fashionUrl(path),Object.assign({},options,{headers}));
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){if(response.status===401){fashionSessionToken='';sessionStorage.removeItem(FASHION_TOKEN_KEY);}throw new Error(data.error||'API error '+response.status);}
+ return data;
+}
+async function fashionImagePayload(blob){
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
+ for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+32768,bytes.length)));
+ return {mediaType:blob.type||'image/jpeg',data:btoa(binary)};
+}
+async function ensureBackendSession(){
+ if(fashionApiBase&&fashionSessionToken){try{await fashionApi('/api/session');return true;}catch(e){}}
+ const url=prompt('Cloudflare Worker URLを入力してください（https://....workers.dev）',fashionApiBase);
+ if(!url)throw new Error('Worker URLが未設定です');
+ fashionApiBase=url.trim().replace(/\/+$/,'');
+ const password=prompt('アプリのアクセスパスワードを入力してください');
+ if(!password)throw new Error('パスワードが未入力です');
+ if(!confirm('写真の本人から撮影・AI分析の許可を得ていますか？ 写真はClaude APIへ送信され、履歴に縮小画像が保存されます。許可のある写真だけを使用してください。'))throw new Error('写真利用の確認が必要です');
+ const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'ログインできませんでした');
+ fashionSessionToken=data.token;localStorage.setItem(FASHION_API_KEY,fashionApiBase);sessionStorage.setItem(FASHION_TOKEN_KEY,fashionSessionToken);return true;
+}
+window.claude={
+ async use(kind){
+  if(kind==='user')return {isOwner:()=>true};
+  if(kind==='db')return fashionDb;
+  if(kind==='sample')return {async json(prompt,options={}){
+   const images=[];for(const blob of (options.images||[]))images.push(await fashionImagePayload(blob));
+   const data=await fashionApi('/api/claude',{method:'POST',body:JSON.stringify({prompt,images})});return data.result;
+  }};
+  throw new Error('Unsupported service '+kind);
+ }
+};
+const fashionDb={
+ collection(name){
+  let order='desc',limitValue=200;
+  return {
+   orderBy(field,direction){order=direction==='asc'?'asc':'desc';return this;},
+   limit(value){limitValue=Math.max(1,Math.min(200,Number(value)||200));return this;},
+   async get(){const q=new URLSearchParams({collection:name,orderBy:'createdAt',direction:order,limit:String(limitValue)});const d=await fashionApi('/api/records?'+q);return {docs:(d.docs||[]).map(x=>({id:x.id,data:()=>x.data}))};}
+  };
+ },
+ doc(path){
+  return {
+   async get(){const d=await fashionApi('/api/records?path='+encodeURIComponent(path));return {exists:!!d.exists,id:d.id||'',data:()=>d.data||{}};},
+   async set(data){await fashionApi('/api/records',{method:'POST',body:JSON.stringify({op:'set',path,data})});},
+   async delete(){await fashionApi('/api/records?path='+encodeURIComponent(path),{method:'DELETE'});}
+  };
+ }
+};
+
+
 // ══════════════════════════════════════
 // PIN ロック
 // ══════════════════════════════════════
@@ -4886,11 +4946,15 @@ async function init() {
   loadSecretSettings();
   setupBattleUploads();
   try {
+    await ensureBackendSession();
     user = await claude.use('user');
     db = await claude.use('db');
     sample = await claude.use('sample');
     isOwner = user ? user.isOwner() : false;
-  } catch(e) {}
+  } catch(e) {
+    alert('AIサーバーに接続できません。設定を確認して再読み込みしてください。 ' + (e.message || e));
+    return;
+  }
   // PIN ロック（DBから取得して全員に適用）
   await initPin();
   buildDots();
