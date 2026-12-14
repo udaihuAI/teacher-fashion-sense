@@ -3706,7 +3706,7 @@ function showNumericPasswordPad(){
    <div style="width:46px;height:46px;margin:0 auto 14px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-size:22px">⌑</div>
    <h2 id="fashion-pin-title">パスワードを入力</h2>
    <p class="fp-sub">数字ボタンをタップしてください</p>
-   <input id="fashion-pin-value" type="password" inputmode="none" autocomplete="off" readonly aria-label="入力したパスワード">
+   <input id="fashion-pin-value" type="password" inputmode="none" autocomplete="off" readonly maxlength="64" aria-label="入力したパスワード">
    <div id="fashion-pin-error" role="alert"></div>
    <div id="fashion-pin-grid">
     <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
@@ -3714,16 +3714,24 @@ function showNumericPasswordPad(){
     <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
     <button type="button" class="fp-fn" data-action="clear">クリア</button><button type="button" data-digit="0">0</button><button type="button" class="fp-fn" data-action="back">1文字削除</button>
    </div>
-   <div id="fashion-pin-actions"><button type="button" id="fashion-pin-cancel">キャンセル</button><button type="button" id="fashion-pin-submit" disabled>ログイン</button></div>
+   <div id="fashion-pin-actions"><button type="button" id="fashion-pin-cancel">キャンセル</button><button type="button" id="fashion-pin-submit" disabled>ログイン</button></div><button type="button" id="fashion-pin-mode" style="margin-top:13px;border:0;background:transparent;color:#42618b;font-size:12px;text-decoration:underline;cursor:pointer">英数字で入力する</button>
   </section>`;
   document.body.appendChild(overlay);
   const input=overlay.querySelector('#fashion-pin-value'),error=overlay.querySelector('#fashion-pin-error'),submit=overlay.querySelector('#fashion-pin-submit');
   let value='';
-  const refresh=()=>{input.value='•'.repeat(value.length);submit.disabled=value.length===0;};
+  const refresh=()=>{input.value=value;submit.disabled=value.length===0;};
   const finish=(result)=>{overlay.remove();style.remove();resolve(result);};
   overlay.querySelectorAll('[data-digit]').forEach(btn=>btn.addEventListener('click',()=>{if(value.length>=32)return;value+=btn.dataset.digit;error.textContent='';refresh();}));
   overlay.querySelector('[data-action="back"]').addEventListener('click',()=>{value=value.slice(0,-1);error.textContent='';refresh();});
   overlay.querySelector('[data-action="clear"]').addEventListener('click',()=>{value='';error.textContent='';refresh();});
+  const modeButton=overlay.querySelector('#fashion-pin-mode');
+  modeButton.addEventListener('click',()=>{
+   input.readOnly=!input.readOnly;
+   input.inputMode=input.readOnly?'none':'text';
+   modeButton.textContent=input.readOnly?'英数字で入力する':'テンキー入力に戻す';
+   input.focus();
+  });
+  input.addEventListener('input',()=>{value=input.value.slice(0,64);input.value=value;submit.disabled=value.length===0;});
   overlay.querySelector('#fashion-pin-cancel').addEventListener('click',()=>{overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));});
   submit.addEventListener('click',()=>{if(value)finish(value);});
   overlay.addEventListener('keydown',e=>{if(/^\d$/.test(e.key)){if(value.length<32)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
