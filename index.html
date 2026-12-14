@@ -3726,7 +3726,7 @@ function showNumericPasswordPad(){
   overlay.querySelector('[data-action="clear"]').addEventListener('click',()=>{value='';error.textContent='';refresh();});
   overlay.querySelector('#fashion-pin-cancel').addEventListener('click',()=>{overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));});
   submit.addEventListener('click',()=>{if(value)finish(value);});
-  overlay.addEventListener('keydown',e=>{if(/^\\d$/.test(e.key)){if(value.length<32)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
+  overlay.addEventListener('keydown',e=>{if(/^\d$/.test(e.key)){if(value.length<32)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
   overlay.querySelector('#fashion-pin-grid button').focus();
  });
 }
