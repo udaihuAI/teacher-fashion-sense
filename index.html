@@ -3721,7 +3721,7 @@ function showNumericPasswordPad(){
   let value='';
   const refresh=()=>{input.value=value;submit.disabled=value.length===0;};
   const finish=(result)=>{overlay.remove();style.remove();resolve(result);};
-  overlay.querySelectorAll('[data-digit]').forEach(btn=>btn.addEventListener('click',()=>{if(value.length>=32)return;value+=btn.dataset.digit;error.textContent='';refresh();}));
+  overlay.querySelectorAll('[data-digit]').forEach(btn=>btn.addEventListener('click',()=>{if(value.length>=64)return;value+=btn.dataset.digit;error.textContent='';refresh();}));
   overlay.querySelector('[data-action="back"]').addEventListener('click',()=>{value=value.slice(0,-1);error.textContent='';refresh();});
   overlay.querySelector('[data-action="clear"]').addEventListener('click',()=>{value='';error.textContent='';refresh();});
   const modeButton=overlay.querySelector('#fashion-pin-mode');
@@ -3734,7 +3734,7 @@ function showNumericPasswordPad(){
   input.addEventListener('input',()=>{value=input.value.slice(0,64);input.value=value;submit.disabled=value.length===0;});
   overlay.querySelector('#fashion-pin-cancel').addEventListener('click',()=>{overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));});
   submit.addEventListener('click',()=>{if(value)finish(value);});
-  overlay.addEventListener('keydown',e=>{if(/^\d$/.test(e.key)){if(value.length<32)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
+  overlay.addEventListener('keydown',e=>{if(input.readOnly&&/^\d$/.test(e.key)){if(value.length<64)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
   overlay.querySelector('#fashion-pin-grid button').focus();
  });
 }
