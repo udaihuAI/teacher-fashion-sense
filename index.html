@@ -3677,7 +3677,7 @@ async function fashionImagePayload(blob){
  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+32768,bytes.length)));
  return {mediaType:blob.type||'image/jpeg',data:btoa(binary)};
 }
-function showNumericPasswordPad(){
+function showNumericPasswordPad(initialMessage=''){
  return new Promise((resolve,reject)=>{
   const existing=document.getElementById('fashion-pin-overlay');if(existing)existing.remove();
   const style=document.createElement('style');style.id='fashion-pin-style';
@@ -3719,6 +3719,7 @@ function showNumericPasswordPad(){
   document.body.appendChild(overlay);
   const input=overlay.querySelector('#fashion-pin-value'),error=overlay.querySelector('#fashion-pin-error'),submit=overlay.querySelector('#fashion-pin-submit');
   let value='';
+  error.textContent=initialMessage;
   const refresh=()=>{input.value=value;submit.disabled=value.length===0;};
   const finish=(result)=>{overlay.remove();style.remove();resolve(result);};
   overlay.querySelectorAll('[data-digit]').forEach(btn=>btn.addEventListener('click',()=>{if(value.length>=64)return;value+=btn.dataset.digit;error.textContent='';refresh();}));
@@ -3743,11 +3744,16 @@ async function ensureBackendSession(){
  const url=prompt('Cloudflare Worker URLを入力してください（https://....workers.dev）',fashionApiBase);
  if(!url)throw new Error('Worker URLが未設定です');
  fashionApiBase=url.trim().replace(/\\/+$/,'');
- const password=await showNumericPasswordPad();
+ let data=null,loginError='';
+ while(true){
+  const password=await showNumericPasswordPad(loginError);
+  const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  data=await response.json().catch(()=>({}));
+  if(response.ok)break;
+  if(response.status===401){loginError='パスワードが違います。もう一度入力してください。';continue;}
+  throw new Error(data.error||'ログインできませんでした');
+ }
  if(!confirm('写真の本人から撮影・AI分析の許可を得ていますか？ 写真はCloudflare Workers AIへ送信され、アプリの履歴には縮小画像が保存されます。許可のある写真だけを使用してください。'))throw new Error('写真利用の確認が必要です');
- const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||'ログインできませんでした');
  fashionSessionToken=data.token;fashionIsOwner=!!data.isOwner;localStorage.setItem(FASHION_API_KEY,fashionApiBase);sessionStorage.setItem(FASHION_TOKEN_KEY,fashionSessionToken);return true;
 }
 window.claude={
