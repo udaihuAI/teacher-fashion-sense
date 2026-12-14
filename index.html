@@ -3677,13 +3677,65 @@ async function fashionImagePayload(blob){
  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+32768,bytes.length)));
  return {mediaType:blob.type||'image/jpeg',data:btoa(binary)};
 }
+function showNumericPasswordPad(){
+ return new Promise((resolve,reject)=>{
+  const existing=document.getElementById('fashion-pin-overlay');if(existing)existing.remove();
+  const style=document.createElement('style');style.id='fashion-pin-style';
+  style.textContent=`
+   #fashion-pin-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,15,38,.62);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);animation:fpFade .22s ease}
+   #fashion-pin-card{width:min(100%,370px);padding:28px 24px 22px;border:1px solid rgba(255,255,255,.55);border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(226,239,255,.88));box-shadow:0 28px 90px rgba(0,12,45,.35);text-align:center;color:#10264b}
+   #fashion-pin-card h2{font-size:22px;letter-spacing:.02em;margin:0 0 7px}
+   #fashion-pin-card .fp-sub{font-size:13px;color:#60799e;margin-bottom:22px}
+   #fashion-pin-value{width:100%;height:48px;border:1px solid rgba(59,130,246,.22);border-radius:14px;background:rgba(255,255,255,.78);font-size:22px;letter-spacing:.28em;text-align:center;color:#163d7a;outline:none;margin-bottom:8px}
+   #fashion-pin-error{min-height:20px;font-size:12px;color:#dc3545;margin-bottom:10px}
+   #fashion-pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 auto 14px;max-width:290px}
+   #fashion-pin-grid button{height:58px;border:1px solid rgba(255,255,255,.9);border-radius:17px;background:rgba(255,255,255,.72);color:#163d7a;font-size:23px;font-weight:650;box-shadow:0 4px 12px rgba(36,83,150,.09);cursor:pointer;transition:transform .12s,background .12s,box-shadow .12s;touch-action:manipulation}
+   #fashion-pin-grid button:active{transform:scale(.94);background:#dbeafe;box-shadow:0 1px 4px rgba(36,83,150,.12)}
+   #fashion-pin-grid button.fp-fn{font-size:13px;font-weight:650;color:#45658f}
+   #fashion-pin-actions{display:flex;gap:10px}
+   #fashion-pin-actions button{flex:1;height:48px;border:0;border-radius:15px;font-size:14px;font-weight:700;cursor:pointer}
+   #fashion-pin-cancel{background:rgba(89,119,161,.12);color:#42618b}
+   #fashion-pin-submit{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white;box-shadow:0 7px 18px rgba(37,99,235,.25)}
+   #fashion-pin-submit:disabled{opacity:.42;box-shadow:none}
+   @keyframes fpFade{from{opacity:0}to{opacity:1}}
+   @media(prefers-reduced-motion:reduce){#fashion-pin-overlay{animation:none}#fashion-pin-grid button{transition:none}}
+  `;
+  document.head.appendChild(style);
+  const overlay=document.createElement('div');overlay.id='fashion-pin-overlay';
+  overlay.innerHTML=`<section id="fashion-pin-card" role="dialog" aria-modal="true" aria-labelledby="fashion-pin-title">
+   <div style="width:46px;height:46px;margin:0 auto 14px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-size:22px">⌑</div>
+   <h2 id="fashion-pin-title">パスワードを入力</h2>
+   <p class="fp-sub">数字ボタンをタップしてください</p>
+   <input id="fashion-pin-value" type="password" inputmode="none" autocomplete="off" readonly aria-label="入力したパスワード">
+   <div id="fashion-pin-error" role="alert"></div>
+   <div id="fashion-pin-grid">
+    <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+    <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+    <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+    <button type="button" class="fp-fn" data-action="clear">クリア</button><button type="button" data-digit="0">0</button><button type="button" class="fp-fn" data-action="back">1文字削除</button>
+   </div>
+   <div id="fashion-pin-actions"><button type="button" id="fashion-pin-cancel">キャンセル</button><button type="button" id="fashion-pin-submit" disabled>ログイン</button></div>
+  </section>`;
+  document.body.appendChild(overlay);
+  const input=overlay.querySelector('#fashion-pin-value'),error=overlay.querySelector('#fashion-pin-error'),submit=overlay.querySelector('#fashion-pin-submit');
+  let value='';
+  const refresh=()=>{input.value='•'.repeat(value.length);submit.disabled=value.length===0;};
+  const finish=(result)=>{overlay.remove();style.remove();resolve(result);};
+  overlay.querySelectorAll('[data-digit]').forEach(btn=>btn.addEventListener('click',()=>{if(value.length>=32)return;value+=btn.dataset.digit;error.textContent='';refresh();}));
+  overlay.querySelector('[data-action="back"]').addEventListener('click',()=>{value=value.slice(0,-1);error.textContent='';refresh();});
+  overlay.querySelector('[data-action="clear"]').addEventListener('click',()=>{value='';error.textContent='';refresh();});
+  overlay.querySelector('#fashion-pin-cancel').addEventListener('click',()=>{overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));});
+  submit.addEventListener('click',()=>{if(value)finish(value);});
+  overlay.addEventListener('keydown',e=>{if(/^\\d$/.test(e.key)){if(value.length<32)value+=e.key;refresh();}else if(e.key==='Backspace'){value=value.slice(0,-1);refresh();}else if(e.key==='Enter'&&value){finish(value);}else if(e.key==='Escape'){overlay.remove();style.remove();reject(new Error('ログインをキャンセルしました'));}});
+  overlay.querySelector('#fashion-pin-grid button').focus();
+ });
+}
 async function ensureBackendSession(){
  if(fashionApiBase&&fashionSessionToken){try{const session=await fashionApi('/api/session');fashionIsOwner=!!session.isOwner;return true;}catch(e){}}
  const url=prompt('Cloudflare Worker URLを入力してください（https://....workers.dev）',fashionApiBase);
  if(!url)throw new Error('Worker URLが未設定です');
- fashionApiBase=url.trim().replace(/\/+$/,'');
- const password=prompt('アプリのアクセスパスワードを入力してください');
- if(!password)throw new Error('パスワードが未入力です');
+ fashionApiBase=url.trim().replace(/\\/+$/,'');
+ const password=await showNumericPasswordPad();
  if(!confirm('写真の本人から撮影・AI分析の許可を得ていますか？ 写真はCloudflare Workers AIへ送信され、アプリの履歴には縮小画像が保存されます。許可のある写真だけを使用してください。'))throw new Error('写真利用の確認が必要です');
  const response=await fetch(fashionUrl('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
  const data=await response.json().catch(()=>({}));
